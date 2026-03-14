@@ -1,0 +1,24 @@
+{
+  "name": "storage-system",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "gateway",
+    "metadata-service",
+    "storage-node",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspaces --if-present",
+    "dev": "npm run dev --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "concurrently": "^9.2.1",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.9.3"
+  }
+}

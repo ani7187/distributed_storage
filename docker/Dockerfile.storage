@@ -1,0 +1,23 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies for all workspaces
+COPY package*.json ./
+COPY tsconfig.base.json ./
+COPY shared/package.json ./shared/
+COPY gateway/package.json ./gateway/
+COPY metadata-service/package.json ./metadata-service/
+COPY storage-node/package.json ./storage-node/
+
+RUN npm install
+
+# Copy source code
+COPY shared ./shared
+COPY storage-node ./storage-node
+
+# Build shared and storage-node
+RUN npm run build --workspace=@storage/shared
+RUN npm run build --workspace=@storage/node
+
+CMD ["npm", "run", "start", "--workspace=@storage/node"]

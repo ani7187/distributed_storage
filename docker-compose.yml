@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: storage
+    ports:
+      - "5455:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+  metadata-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.metadata
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/storage
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=supersecret
+      - PORT=4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/storage
+      - REDIS_URL=redis://redis:6379
+      - METADATA_URL=http://metadata-service:4000
+      - JWT_SECRET=supersecret
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - metadata-service
+
+  storage-node-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.storage
+    environment:
+      - METADATA_URL=http://metadata-service:4000
+      - NODE_ADDRESS=http://storage-node-1:3001
+      - PORT=3001
+      - CAPACITY_MB=10000
+      - STORAGE_DIR=/app/data
+    ports:
+      - "3001:3001"
+    volumes:
+      - storage1:/app/data
+    depends_on:
+      - metadata-service
+
+  storage-node-2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.storage
+    environment:
+      - METADATA_URL=http://metadata-service:4000
+      - NODE_ADDRESS=http://storage-node-2:3002
+      - PORT=3002
+      - CAPACITY_MB=10000
+      - STORAGE_DIR=/app/data
+    ports:
+      - "3002:3002"
+    volumes:
+      - storage2:/app/data
+    depends_on:
+      - metadata-service
+
+  storage-node-3:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.storage
+    environment:
+      - METADATA_URL=http://metadata-service:4000
+      - NODE_ADDRESS=http://storage-node-3:3003
+      - PORT=3003
+      - CAPACITY_MB=10000
+      - STORAGE_DIR=/app/data
+    ports:
+      - "3003:3003"
+    volumes:
+      - storage3:/app/data
+    depends_on:
+      - metadata-service
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+      - PORT=3005
+    ports:
+      - "3005:3005"
+    depends_on:
+      - gateway
+
+volumes:
+  pgdata:
+  redisdata:
+  storage1:
+  storage2:
+  storage3:
